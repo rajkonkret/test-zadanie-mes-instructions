@@ -15,6 +15,11 @@
 11. Duplicate SKU values return HTTP 409.
 12. Unknown and invalid resources return explicit JSON errors.
 13. Signed 64-bit database integers are bounded by `9223372036854775807`; values above this limit are rejected.
+14. Text fields must match their database lengths and contain no control characters.
+15. Seasons and roles accept only documented enum strings.
+16. Booleans require JSON booleans, not strings or numbers.
+17. Passwords contain 12-128 characters and no control characters.
+18. Request bodies are limited to 64 KB.
 
 ## Explicit exclusions
 

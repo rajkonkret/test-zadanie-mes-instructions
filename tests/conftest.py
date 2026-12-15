@@ -12,6 +12,7 @@ def app(tmp_path):
         {
             "TESTING": True,
             "DATABASE_URL": f"sqlite+pysqlite:///{database}",
+            "JWT_SECRET": "test-only-secret-with-at-least-32-bytes",
         }
     )
     return app

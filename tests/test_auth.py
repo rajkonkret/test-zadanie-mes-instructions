@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 import jwt
+import pytest
 
 from app.integer_bounds import SQLITE_INT_MAX
 
@@ -124,3 +125,67 @@ def test_non_admin_cannot_manage_users(client, auth_headers):
         headers=auth_headers["operator"],
     )
     assert response.status_code == 403
+
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "short",
+        "x" * 129,
+        "long-password\x00",
+        ["not", "a", "string"],
+    ],
+)
+def test_password_boundaries(client, auth_headers, password):
+    response = client.post(
+        "/api/v1/users",
+        json={
+            "login": "boundary@test.local",
+            "password": password,
+            "role": "viewer",
+        },
+        headers=auth_headers["admin"],
+    )
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize("role", [["admin"], None, True])
+def test_role_must_be_known_string(client, auth_headers, role):
+    response = client.post(
+        "/api/v1/users",
+        json={
+            "login": "role-boundary@test.local",
+            "password": "another-long-password",
+            "role": role,
+        },
+        headers=auth_headers["admin"],
+    )
+    assert response.status_code == 400
+
+
+def test_login_rejects_overlong_or_control_login(client):
+    for login in ("x" * 129, "bad\x00login"):
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"login": login, "password": "another-long-password"},
+        )
+        assert response.status_code == 400
+
+
+def test_active_must_be_boolean(client, auth_headers):
+    created = client.post(
+        "/api/v1/users",
+        json={
+            "login": "active-boundary@test.local",
+            "password": "another-long-password",
+            "role": "viewer",
+        },
+        headers=auth_headers["admin"],
+    )
+    user_id = created.get_json()["id"]
+    response = client.patch(
+        f"/api/v1/users/{user_id}",
+        json={"active": "true"},
+        headers=auth_headers["admin"],
+    )
+    assert response.status_code == 400

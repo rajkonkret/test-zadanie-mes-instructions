@@ -23,8 +23,19 @@ def error_response(status: int, code: str, message: str):
 def validate_auth_config(app) -> None:
     secret = app.config["JWT_SECRET"]
     lifetime = app.config["JWT_ACCESS_TTL_SECONDS"]
-    if not isinstance(lifetime, int) or lifetime < 60 or lifetime > 3600:
+    if (
+        not isinstance(lifetime, int)
+        or isinstance(lifetime, bool)
+        or lifetime < 60
+        or lifetime > 3600
+    ):
         raise RuntimeError("JWT_ACCESS_TTL_SECONDS must be between 60 and 3600")
+    issuer = app.config["JWT_ISSUER"]
+    audience = app.config["JWT_AUDIENCE"]
+    if not isinstance(issuer, str) or not 1 <= len(issuer) <= 128:
+        raise RuntimeError("JWT_ISSUER must contain 1-128 characters")
+    if not isinstance(audience, str) or not 1 <= len(audience) <= 128:
+        raise RuntimeError("JWT_AUDIENCE must contain 1-128 characters")
     if not app.config["TESTING"]:
         if not secret or len(str(secret).encode("utf-8")) < 32:
             raise RuntimeError("JWT_SECRET must contain at least 32 bytes outside test mode")
@@ -63,7 +74,7 @@ def authenticate_bearer() -> tuple[User | None, tuple | None]:
         return None, error_response(401, "unauthorized", "Invalid or expired bearer token")
     user_id = claims.get("sub")
     role = claims.get("role")
-    if not isinstance(user_id, str) or role not in ROLES:
+    if not isinstance(user_id, str) or not isinstance(role, str) or role not in ROLES:
         return None, error_response(401, "unauthorized", "Invalid bearer token claims")
     try:
         numeric_id = int(user_id)

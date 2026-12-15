@@ -11,12 +11,19 @@ from app.integer_bounds import (
     is_sqlite_id,
     is_sqlite_nonnegative_integer,
 )
+from app.input_validation import is_bounded_text
 from app.models import Tyre
 
 tyres_bp = Blueprint("tyres", __name__)
 
 REQUIRED_CREATE_FIELDS = ("sku", "brand", "model", "size", "season")
 SEASONS = {"summer", "winter", "all_season"}
+TEXT_LIMITS = {
+    "sku": 64,
+    "brand": 100,
+    "model": 100,
+    "size": 32,
+}
 
 
 def error_response(status: int, code: str, message: str):
@@ -26,10 +33,23 @@ def error_response(status: int, code: str, message: str):
 def clean_create_payload(payload: object) -> dict[str, object] | tuple[Any, int]:
     if not isinstance(payload, dict):
         return error_response(400, "invalid_payload", "JSON object required")
-    missing = [field for field in REQUIRED_CREATE_FIELDS if not isinstance(payload.get(field), str) or not payload[field].strip()]
-    if missing:
-        return error_response(400, "invalid_payload", f"Missing required fields: {', '.join(missing)}")
-    season = str(payload["season"]).strip().lower()
+    for field in REQUIRED_CREATE_FIELDS:
+        if not isinstance(payload.get(field), str) or not payload[field].strip():
+            return error_response(
+                400,
+                "invalid_payload",
+                f"{field} must be a non-empty string",
+            )
+    for field, max_length in TEXT_LIMITS.items():
+        if not is_bounded_text(payload[field], max_length=max_length):
+            return error_response(
+                400,
+                "invalid_payload",
+                f"{field} must contain 1-{max_length} characters",
+            )
+    season = payload["season"].strip().lower()
+    if not is_bounded_text(season, max_length=16):
+        return error_response(400, "invalid_payload", "season must be a valid string")
     if season not in SEASONS:
         return error_response(400, "invalid_payload", "season must be summer, winter or all_season")
     quantity = payload.get("quantity", 0)
@@ -124,8 +144,18 @@ def update_tyre(tyre_id: int):
     tyre = session.get(Tyre, tyre_id)
     if tyre is None:
         return error_response(404, "not_found", "Tyre not found")
-    if "season" in payload and payload["season"] not in SEASONS:
-        return error_response(400, "invalid_payload", "season must be summer, winter or all_season")
+    if "season" in payload:
+        season = payload["season"]
+        if (
+            not isinstance(season, str)
+            or not is_bounded_text(season, max_length=16)
+            or season.strip().lower() not in SEASONS
+        ):
+            return error_response(
+                400,
+                "invalid_payload",
+                "season must be summer, winter or all_season",
+            )
     if "minimum_stock" in payload:
         value = payload["minimum_stock"]
         if not is_sqlite_nonnegative_integer(value):
@@ -137,8 +167,13 @@ def update_tyre(tyre_id: int):
     for field in ("sku", "brand", "model", "size", "season"):
         if field in payload:
             value = payload[field]
-            if not isinstance(value, str) or not value.strip():
-                return error_response(400, "invalid_payload", f"{field} must be a non-empty string")
+            max_length = TEXT_LIMITS.get(field, 16)
+            if not is_bounded_text(value, max_length=max_length):
+                return error_response(
+                    400,
+                    "invalid_payload",
+                    f"{field} must contain 1-{max_length} characters",
+                )
             setattr(tyre, field, value.strip().lower() if field == "season" else value.strip())
     if "minimum_stock" in payload:
         tyre.minimum_stock = payload["minimum_stock"]

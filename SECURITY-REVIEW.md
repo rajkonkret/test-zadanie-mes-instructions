@@ -32,6 +32,16 @@ replace an independent human security review or sector-specific L3 assurance.
 6. Reject self-demotion, self-deactivation and final-administrator removal.
 7. Add expired-token and active-role-state regression tests.
 
+## Remediation status
+
+- Finding 1: partial/closed by removing the fallback JWT secret outside test mode.
+- Finding 2: runtime `create_all()` is now test-only; production startup does not create schema.
+- Finding 3: bootstrap administrator passwords now use the 12-128-character policy.
+- Finding 4: remains open; JWT revocation/session versioning is required.
+- Finding 5: remains open; tyre mutation audit events are required.
+- Finding 6: remains open; final-active-administrator guards are required.
+- Finding 7: remains open; expired and stale-token reuse tests are required.
+
 ## Release status
 
 Release status remains NOT READY. The findings require remediation and regression

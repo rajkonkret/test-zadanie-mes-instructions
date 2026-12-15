@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from app.auth import create_access_token, error_response, require_roles
 from app.database import get_session
 from app.integer_bounds import is_sqlite_id
+from app.input_validation import is_bounded_text, is_password
 from app.models import User
 
 auth_bp = Blueprint("auth", __name__)
@@ -20,7 +21,10 @@ def login():
         return error_response(400, "invalid_payload", "JSON object required")
     login_name = payload.get("login")
     password = payload.get("password")
-    if not isinstance(login_name, str) or not isinstance(password, str):
+    if (
+        not is_bounded_text(login_name, max_length=128)
+        or not is_bounded_text(password, min_length=1, max_length=128)
+    ):
         return error_response(400, "invalid_payload", "login and password are required")
     session = get_session()
     user = session.scalar(select(User).where(User.login == login_name.strip().lower()))
@@ -40,11 +44,15 @@ def create_user():
     login = payload.get("login")
     password = payload.get("password")
     role = payload.get("role")
-    if not isinstance(login, str) or not login.strip():
+    if not is_bounded_text(login, max_length=128):
         return error_response(400, "invalid_payload", "login is required")
-    if not isinstance(password, str) or len(password) < 12:
-        return error_response(400, "invalid_payload", "password must contain at least 12 characters")
-    if role not in ROLES:
+    if not is_password(password):
+        return error_response(
+            400,
+            "invalid_payload",
+            "password must contain 12-128 characters without control characters",
+        )
+    if not isinstance(role, str) or role not in ROLES:
         return error_response(400, "invalid_payload", "role must be viewer, operator or admin")
     session = get_session()
     user = User(login=login.strip().lower(), role=role, active=True)
@@ -82,16 +90,21 @@ def update_user(user_id: int):
     if user is None:
         return error_response(404, "not_found", "User not found")
     if "role" in payload:
-        if payload["role"] not in ROLES:
+        role = payload["role"]
+        if not isinstance(role, str) or role not in ROLES:
             return error_response(400, "invalid_payload", "role must be viewer, operator or admin")
-        user.role = payload["role"]
+        user.role = role
     if "active" in payload:
         if not isinstance(payload["active"], bool):
             return error_response(400, "invalid_payload", "active must be a boolean")
         user.active = payload["active"]
     if "password" in payload:
-        if not isinstance(payload["password"], str) or len(payload["password"]) < 12:
-            return error_response(400, "invalid_payload", "password must contain at least 12 characters")
+        if not is_password(payload["password"]):
+            return error_response(
+                400,
+                "invalid_payload",
+                "password must contain 12-128 characters without control characters",
+            )
         user.set_password(payload["password"])
     session.commit()
     current_app.logger.info("user_updated actor_id=%s target_id=%s", g.current_user.id, user.id)

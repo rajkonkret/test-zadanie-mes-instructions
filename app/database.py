@@ -20,9 +20,10 @@ def init_database(app: Flask) -> None:
         autoflush=False,
         expire_on_commit=False,
     )
-    from app.models import Base
+    if app.config["TESTING"]:
+        from app.models import Base
 
-    Base.metadata.create_all(engine)
+        Base.metadata.create_all(engine)
 
 
 def get_session() -> Session:

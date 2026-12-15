@@ -17,6 +17,9 @@ Status: IN DEVELOPMENT / tyre API and JWT role authorization implemented, releas
 - Admin-only user management and password hashing.
 - Positive and negative pytest integration tests.
 - Signed 64-bit integer boundary validation for tyre quantities, deltas, IDs and JWT subjects.
+- Strict text, enum, boolean and password-boundary validation across tyre and user endpoints.
+- Request size limited to 64 KB.
+- Migration `0004_text_checks` adds tyre/user text, enum and login constraints.
 - Migration `0003_sqlite_integer_checks` adds upper bounds for tyre quantities and minimum stock.
 
 ## Next steps
@@ -28,8 +31,10 @@ Status: IN DEVELOPMENT / tyre API and JWT role authorization implemented, releas
 ## Evidence
 - `python3 -m pytest`: 14 passed.
 - `python3 -m pytest`: 18 passed after SQLite integer-overflow regression coverage.
+- `python3 -m pytest`: 34 passed after text, enum, boolean and password boundary coverage.
 - Alembic upgrade/downgrade to revisions `0001_create_tyres` and `0002_create_users`: passed.
 - Alembic upgrade/downgrade through `0003_sqlite_integer_checks`: passed; upper-bound constraints verified in SQLite DDL.
+- Alembic upgrade/downgrade through `0004_text_checks`: passed.
 - `pip-audit -r requirements.txt --require-hashes`: no known vulnerabilities at verification time.
 - `bandit -q -r app migrations`: exit 0, no findings reported.
 - No production approval, independent review, DAST, load test or recovery evidence exists.

@@ -72,6 +72,42 @@ def test_invalid_create_payload(client, payload, status, auth_headers):
     assert response.status_code == status
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("sku", "x" * 65),
+        ("brand", "x" * 101),
+        ("model", "x" * 101),
+        ("size", "x" * 33),
+        ("season", ["summer"]),
+        ("sku", "bad\x00sku"),
+    ],
+)
+def test_invalid_text_fields_return_400(client, auth_headers, field, value):
+    payload = {**VALID_TYRE, field: value}
+    response = create_tyre(client, payload, auth_headers["operator"])
+    assert response.status_code == 400
+
+
+def test_patch_rejects_non_string_season_and_overlong_text(client, auth_headers):
+    created = create_tyre(client, headers=auth_headers["operator"])
+    tyre_id = created.get_json()["id"]
+
+    season_response = client.patch(
+        f"/api/v1/tyres/{tyre_id}",
+        json={"season": ["summer"]},
+        headers=auth_headers["operator"],
+    )
+    assert season_response.status_code == 400
+
+    brand_response = client.patch(
+        f"/api/v1/tyres/{tyre_id}",
+        json={"brand": "x" * 101},
+        headers=auth_headers["operator"],
+    )
+    assert brand_response.status_code == 400
+
+
 def test_stock_adjustment_is_atomic_and_nonnegative(client, auth_headers):
     tyre_id = create_tyre(client, headers=auth_headers["operator"]).get_json()["id"]
 
