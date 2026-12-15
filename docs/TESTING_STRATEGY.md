@@ -7,7 +7,9 @@
 - Duplicate SKU conflict
 - Stock adjustment and insufficient-stock boundary
 - Pagination and malformed payload validation
-- API key boundary
+- JWT login and bearer-token boundary
+- Viewer/operator/admin role matrix
+- Inactive-user and tampered-token negative tests
 
 ## Required before release
 

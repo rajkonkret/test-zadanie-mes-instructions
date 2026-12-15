@@ -1,6 +1,6 @@
 # ADR: Tyre warehouse API foundation
 
-Status: accepted
+Status: superseded
 Owner / reviewers / date: Radoslaw Janiak / independent reviewer required / 2026-12-15
 
 ## Context

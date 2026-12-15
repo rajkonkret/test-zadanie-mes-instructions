@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from hmac import compare_digest
-from typing import Any
-
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, jsonify, request
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
+from app.auth import require_roles
 from app.database import get_session
 from app.models import Tyre
 
@@ -18,19 +16,6 @@ SEASONS = {"summer", "winter", "all_season"}
 
 def error_response(status: int, code: str, message: str):
     return jsonify({"error": {"code": code, "message": message}}), status
-
-
-@tyres_bp.before_request
-def require_api_token() -> tuple[Any, int] | None:
-    if request.endpoint == "static":
-        return None
-    configured = current_app.config["API_TOKEN"]
-    supplied = request.headers.get("X-API-Key", "")
-    if configured and compare_digest(supplied, str(configured)):
-        return None
-    if current_app.config["TESTING"] and not configured:
-        return None
-    return error_response(401, "unauthorized", "A valid API key is required")
 
 
 def clean_create_payload(payload: object) -> dict[str, object] | tuple[Any, int]:
@@ -60,6 +45,7 @@ def clean_create_payload(payload: object) -> dict[str, object] | tuple[Any, int]
 
 
 @tyres_bp.post("/tyres")
+@require_roles("operator", "admin")
 def create_tyre():
     data = clean_create_payload(request.get_json(silent=True))
     if isinstance(data, tuple):
@@ -76,6 +62,7 @@ def create_tyre():
 
 
 @tyres_bp.get("/tyres")
+@require_roles("viewer", "operator", "admin")
 def list_tyres():
     session = get_session()
     limit = request.args.get("limit", default=50, type=int)
@@ -91,6 +78,7 @@ def list_tyres():
 
 
 @tyres_bp.get("/tyres/<int:tyre_id>")
+@require_roles("viewer", "operator", "admin")
 def get_tyre(tyre_id: int):
     tyre = get_session().get(Tyre, tyre_id)
     if tyre is None:
@@ -99,6 +87,7 @@ def get_tyre(tyre_id: int):
 
 
 @tyres_bp.patch("/tyres/<int:tyre_id>")
+@require_roles("operator", "admin")
 def update_tyre(tyre_id: int):
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
@@ -134,6 +123,7 @@ def update_tyre(tyre_id: int):
 
 
 @tyres_bp.delete("/tyres/<int:tyre_id>")
+@require_roles("admin")
 def delete_tyre(tyre_id: int):
     session = get_session()
     tyre = session.get(Tyre, tyre_id)
@@ -145,6 +135,7 @@ def delete_tyre(tyre_id: int):
 
 
 @tyres_bp.post("/tyres/<int:tyre_id>/adjust")
+@require_roles("operator", "admin")
 def adjust_stock(tyre_id: int):
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict) or set(payload) != {"delta"}:

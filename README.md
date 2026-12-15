@@ -14,7 +14,9 @@ REST API for a single-tenant tyre warehouse. The first release supports tyre CRU
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install --require-hashes -r requirements.txt
-export API_TOKEN='replace-with-a-secret'
+export JWT_SECRET='replace-with-a-random-secret-at-least-32-bytes'
+export BOOTSTRAP_ADMIN_LOGIN='admin@example.com'
+export BOOTSTRAP_ADMIN_PASSWORD='replace-with-a-long-random-password'
 export DATABASE_URL='sqlite+pysqlite:///warehouse.db'
 alembic upgrade head
 gunicorn --bind 127.0.0.1:8000 'app:create_app()'
@@ -22,8 +24,19 @@ gunicorn --bind 127.0.0.1:8000 'app:create_app()'
 
 ## API
 
-All requests require `X-API-Key` outside test mode.
+Most endpoints require `Authorization: Bearer <access-token>`.
+Authenticate with `POST /api/v1/auth/login`.
 
+Role permissions:
+
+- `viewer`: list and read tyres
+- `operator`: create, update and adjust tyre stock
+- `admin`: all operator actions, delete tyres and manage users
+
+- `POST /api/v1/auth/login`
+- `GET /api/v1/users`
+- `POST /api/v1/users`
+- `PATCH /api/v1/users/<id>`
 - `POST /api/v1/tyres`
 - `GET /api/v1/tyres?limit=50&offset=0`
 - `GET /api/v1/tyres/<id>`

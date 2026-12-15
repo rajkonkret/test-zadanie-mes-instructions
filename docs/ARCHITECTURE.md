@@ -11,6 +11,8 @@ HTTP/JSON -> Flask Blueprint -> SQLAlchemy session -> SQLite
 - SQLAlchemy models enforce uniqueness and non-negative quantity constraints.
 - Stock adjustments use a conditional SQL update to avoid negative stock in a transaction.
 - SQLite is the sole database for the single-tenant deployment.
+- Login creates a short-lived JWT; protected endpoints validate claims and reload the active user.
+- Viewer/operator/admin role checks are server-side allowlists applied to every protected route.
 
 ## Main risks
 

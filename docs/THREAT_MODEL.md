@@ -6,13 +6,15 @@ Owner: project owner; independent reviewer required.
 ## Assets
 
 - Stock quantities and warehouse records
+- User identities, password hashes and role assignments
 - SKU uniqueness and inventory integrity
-- Deployment API secret
+- JWT signing secret and operator bootstrap credentials
 - SQLite database file
 
 ## Actors
 
-- Authorized API client with deployment API key
+- Authenticated user with a short-lived JWT
+- Operator or administrator with role-restricted permissions
 - Untrusted network caller
 - Operator with filesystem/database access
 
@@ -26,7 +28,10 @@ Owner: project owner; independent reviewer required.
 
 | Threat | Likelihood / impact | Control | Verification | Residual risk | Owner |
 |---|---|---|---|---|---|
-| Unauthorized API mutation | Medium / High | Production API key fail closed | 401 and valid-key tests | Shared secret and no identity model | Project owner |
+| Unauthorized API mutation | Medium / High | JWT fail closed plus server-side role checks | 401/403 and role-matrix tests | Compromise remains bounded by short expiry and secret custody | Project owner |
+| Stolen bearer token | Medium / High | 15-minute default expiry, issuer/audience validation and inactive-user checks | Tampered/malformed/expired-token tests | No refresh or revocation list; token remains valid until expiry | Project owner |
+| Privilege escalation | Medium / High | Server-side role allowlists for every endpoint | Wrong-role and user-management tests | Password reset and MFA remain excluded | Maintainer |
+| Password compromise | Medium / High | 12-character minimum, hashed passwords, login throttling not implemented | Negative login tests | Brute-force rate limiting is not implemented | Operator |
 | SQL injection | Low / High | SQLAlchemy parameterized queries | Security review/SAST | None known in maintained code | Maintainer |
 | Duplicate or inconsistent SKU | Medium / Medium | Database unique constraint | Duplicate test | Concurrent create behavior verified by DB | Maintainer |
 | Negative inventory | Medium / High | Database check plus conditional update | Positive/negative tests | SQLite transaction behavior requires concurrency test | Maintainer |
@@ -36,9 +41,9 @@ Owner: project owner; independent reviewer required.
 
 ## ASVS mapping
 
-- V2/V6 authentication and secret handling: shared API key boundary; MFA excluded as no user accounts.
-- V4 access control: single-tenant shared API boundary; no object roles.
+- V2/V6 authentication and secret handling: short-lived JWT, hashed passwords, 32-byte signing secret; MFA excluded.
+- V4 access control: single-tenant role checks on every protected endpoint.
 - V5 input validation: JSON validation and parameterized SQL.
-- V7 error handling/logging: JSON errors; audit logging not implemented.
+- V7 error handling/logging: JSON errors and redacted authentication/authorization events.
 - V11 business logic: non-negative stock and transaction control.
 - V14 configuration: fail closed outside test mode.

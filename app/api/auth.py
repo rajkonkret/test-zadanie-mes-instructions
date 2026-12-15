@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+from flask import Blueprint, current_app, g, jsonify, request
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app.auth import create_access_token, error_response, require_roles
+from app.database import get_session
+from app.models import User
+
+auth_bp = Blueprint("auth", __name__)
+ROLES = {"viewer", "operator", "admin"}
+
+
+@auth_bp.post("/auth/login")
+def login():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return error_response(400, "invalid_payload", "JSON object required")
+    login_name = payload.get("login")
+    password = payload.get("password")
+    if not isinstance(login_name, str) or not isinstance(password, str):
+        return error_response(400, "invalid_payload", "login and password are required")
+    session = get_session()
+    user = session.scalar(select(User).where(User.login == login_name.strip().lower()))
+    if user is None or not user.active or not user.check_password(password):
+        current_app.logger.warning("login_failed outcome=denied")
+        return error_response(401, "invalid_credentials", "Invalid login or password")
+    current_app.logger.info("login_success actor_id=%s outcome=success", user.id)
+    return jsonify({"access_token": create_access_token(user), "token_type": "Bearer"})
+
+
+@auth_bp.post("/users")
+@require_roles("admin")
+def create_user():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return error_response(400, "invalid_payload", "JSON object required")
+    login = payload.get("login")
+    password = payload.get("password")
+    role = payload.get("role")
+    if not isinstance(login, str) or not login.strip():
+        return error_response(400, "invalid_payload", "login is required")
+    if not isinstance(password, str) or len(password) < 12:
+        return error_response(400, "invalid_payload", "password must contain at least 12 characters")
+    if role not in ROLES:
+        return error_response(400, "invalid_payload", "role must be viewer, operator or admin")
+    session = get_session()
+    user = User(login=login.strip().lower(), role=role, active=True)
+    user.set_password(password)
+    session.add(user)
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        return error_response(409, "conflict", "A user with this login already exists")
+    current_app.logger.info("user_created actor_id=%s target_id=%s role=%s", g.current_user.id, user.id, user.role)
+    return jsonify(user.to_dict()), 201
+
+
+@auth_bp.get("/users")
+@require_roles("admin")
+def list_users():
+    users = get_session().scalars(select(User).order_by(User.id)).all()
+    return jsonify({"items": [user.to_dict() for user in users]})
+
+
+@auth_bp.patch("/users/<int:user_id>")
+@require_roles("admin")
+def update_user(user_id: int):
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return error_response(400, "invalid_payload", "JSON object required")
+    unknown = set(payload) - {"role", "active", "password"}
+    if unknown:
+        return error_response(400, "invalid_payload", f"Unknown fields: {', '.join(sorted(unknown))}")
+    session = get_session()
+    user = session.get(User, user_id)
+    if user is None:
+        return error_response(404, "not_found", "User not found")
+    if "role" in payload:
+        if payload["role"] not in ROLES:
+            return error_response(400, "invalid_payload", "role must be viewer, operator or admin")
+        user.role = payload["role"]
+    if "active" in payload:
+        if not isinstance(payload["active"], bool):
+            return error_response(400, "invalid_payload", "active must be a boolean")
+        user.active = payload["active"]
+    if "password" in payload:
+        if not isinstance(payload["password"], str) or len(payload["password"]) < 12:
+            return error_response(400, "invalid_payload", "password must contain at least 12 characters")
+        user.set_password(payload["password"])
+    session.commit()
+    current_app.logger.info("user_updated actor_id=%s target_id=%s", g.current_user.id, user.id)
+    return jsonify(user.to_dict())

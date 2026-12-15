@@ -10,13 +10,14 @@
 6. List operations are paginated with `limit` 1-100 and non-negative `offset`.
 7. Stock adjustments accept a non-zero integer `delta`.
 8. Adjustments that would produce negative stock are rejected.
-9. Outside test mode, every request requires a valid `X-API-Key`.
-10. Duplicate SKU values return HTTP 409.
-11. Unknown and invalid resources return explicit JSON errors.
+9. Outside test mode, protected requests require a valid short-lived JWT bearer token.
+10. Roles are `viewer`, `operator` and `admin`; each operation requires an authorized role.
+11. Duplicate SKU values return HTTP 409.
+12. Unknown and invalid resources return explicit JSON errors.
 
 ## Explicit exclusions
 
-- Authentication accounts and role management are not defined.
+- Password reset, MFA and external identity providers are excluded from this milestone.
 - Multi-tenancy is excluded.
 - Reservations, locations, suppliers and purchase orders are excluded.
 - UI, exports and background jobs are excluded.
