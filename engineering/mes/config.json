@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "mes": "1.0",
+  "project": "test zadanie",
+  "framework": "Flask",
+  "python": "3.14",
+  "db": "SQLite",
+  "interface": "REST API only",
+  "tenant": "Single-tenant",
+  "notes": "",
+  "level": 3,
+  "tools": [
+    "pip",
+    "pytest",
+    "semgrep",
+    "bandit",
+    "pipaudit",
+    "gitleaks",
+    "trivy",
+    "zap",
+    "syft",
+    "cosign",
+    "k6",
+    "docker",
+    "github",
+    "gunicorn",
+    "sqlalchemy",
+    "jinja"
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "policy_version": "1.0",
+  "level": 3,
+  "artifact": "UNSET",
+  "scope": "UNSET",
+  "gates": {
+    "accessibility": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "architecture": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "asvs_mapping": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "code_quality": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "database_migrations": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "deployment": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "fault_recovery": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "independent_assurance": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "independent_pentest": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "independent_review": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "load_soak": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "operations": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "performance": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "privacy": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "privileged_mfa": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "recovery": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "review": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "sector_assessment": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "security_scans": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "signed_provenance": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "staging_dast": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "supply_chain": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "tenant_authorization": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "tests": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    },
+    "threat_model": {
+      "status": "not_run",
+      "owner": "",
+      "reviewer": "",
+      "evidence": []
+    }
+  }
+}

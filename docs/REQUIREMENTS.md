@@ -1,0 +1,27 @@
+# Tyre warehouse requirements
+
+## Release 1
+
+1. The system provides a REST API for a single-tenant tyre warehouse.
+2. A tyre record has an ID, unique SKU, brand, model, size, season, quantity and minimum stock.
+3. Supported seasons are `summer`, `winter` and `all_season`.
+4. Quantity and minimum stock are non-negative integers.
+5. The API supports create, list, read, partial update and delete operations.
+6. List operations are paginated with `limit` 1-100 and non-negative `offset`.
+7. Stock adjustments accept a non-zero integer `delta`.
+8. Adjustments that would produce negative stock are rejected.
+9. Outside test mode, every request requires a valid `X-API-Key`.
+10. Duplicate SKU values return HTTP 409.
+11. Unknown and invalid resources return explicit JSON errors.
+
+## Explicit exclusions
+
+- Authentication accounts and role management are not defined.
+- Multi-tenancy is excluded.
+- Reservations, locations, suppliers and purchase orders are excluded.
+- UI, exports and background jobs are excluded.
+
+## Verification
+
+- Unit/integration tests cover CRUD, negative inputs, duplicate SKU and stock invariants.
+- A production secret must be supplied before application startup.
