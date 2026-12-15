@@ -20,6 +20,7 @@ Status: IN DEVELOPMENT / tyre API and JWT role authorization implemented, releas
 - Strict text, enum, boolean and password-boundary validation across tyre and user endpoints.
 - Request size limited to 64 KB.
 - SQLite-backed login and API rate limits.
+- OpenAPI 3.1 contract and API compatibility policy.
 - Login: 5 attempts per 60 seconds per IP and login.
 - API: 60 requests per 60 seconds per IP.
 - Migration `0004_text_checks` adds tyre/user text, enum and login constraints.
@@ -36,6 +37,7 @@ Status: IN DEVELOPMENT / tyre API and JWT role authorization implemented, releas
 - `python3 -m pytest`: 18 passed after SQLite integer-overflow regression coverage.
 - `python3 -m pytest`: 34 passed after text, enum, boolean and password boundary coverage.
 - `python3 -m pytest`: 36 passed after SQLite login and API rate-limit coverage.
+- `python3 -m pytest`: 38 passed after OpenAPI contract coverage.
 - Alembic upgrade/downgrade to revisions `0001_create_tyres` and `0002_create_users`: passed.
 - Alembic upgrade/downgrade through `0003_sqlite_integer_checks`: passed; upper-bound constraints verified in SQLite DDL.
 - Alembic upgrade/downgrade through `0004_text_checks`: passed.

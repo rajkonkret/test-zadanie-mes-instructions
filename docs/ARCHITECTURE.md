@@ -13,6 +13,7 @@ HTTP/JSON -> Flask Blueprint -> SQLAlchemy session -> SQLite
 - SQLite is the sole database for the single-tenant deployment.
 - Login creates a short-lived JWT; protected endpoints validate claims and reload the active user.
 - Viewer/operator/admin role checks are server-side allowlists applied to every protected route.
+- OpenAPI 3.1 is exposed at `/openapi.json` and `/api/v1/openapi.json`.
 
 ## Main risks
 

@@ -1,0 +1,288 @@
+from __future__ import annotations
+
+from flask import Blueprint, jsonify
+
+schema_bp = Blueprint("schema", __name__)
+
+ERROR_SCHEMA = {
+    "type": "object",
+    "required": ["error"],
+    "properties": {
+        "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+                "code": {"type": "string"},
+                "message": {"type": "string"},
+            },
+        }
+    },
+}
+
+OPENAPI_SCHEMA = {
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Tyre Warehouse REST API",
+        "version": "1.0.0",
+        "description": "REST API for a single-tenant tyre warehouse.",
+    },
+    "servers": [{"url": "/api/v1"}],
+    "tags": [
+        {"name": "Authentication"},
+        {"name": "Users"},
+        {"name": "Tyres"},
+    ],
+    "components": {
+        "securitySchemes": {
+            "BearerAuth": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "JWT",
+            }
+        },
+        "schemas": {
+            "Error": ERROR_SCHEMA,
+            "LoginRequest": {
+                "type": "object",
+                "required": ["login", "password"],
+                "properties": {
+                    "login": {"type": "string", "minLength": 1, "maxLength": 128},
+                    "password": {"type": "string", "minLength": 1, "maxLength": 128},
+                },
+            },
+            "LoginResponse": {
+                "type": "object",
+                "required": ["access_token", "token_type"],
+                "properties": {
+                    "access_token": {"type": "string"},
+                    "token_type": {"type": "string", "const": "Bearer"},
+                },
+            },
+            "User": {
+                "type": "object",
+                "required": ["id", "login", "role", "active", "created_at", "updated_at"],
+                "properties": {
+                    "id": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807},
+                    "login": {"type": "string", "minLength": 1, "maxLength": 128},
+                    "role": {"type": "string", "enum": ["viewer", "operator", "admin"]},
+                    "active": {"type": "boolean"},
+                    "created_at": {"type": "string", "format": "date-time"},
+                    "updated_at": {"type": "string", "format": "date-time"},
+                },
+            },
+            "CreateUserRequest": {
+                "type": "object",
+                "required": ["login", "password", "role"],
+                "properties": {
+                    "login": {"type": "string", "minLength": 1, "maxLength": 128},
+                    "password": {"type": "string", "minLength": 12, "maxLength": 128},
+                    "role": {"type": "string", "enum": ["viewer", "operator", "admin"]},
+                },
+            },
+            "UpdateUserRequest": {
+                "type": "object",
+                "properties": {
+                    "role": {"type": "string", "enum": ["viewer", "operator", "admin"]},
+                    "active": {"type": "boolean"},
+                    "password": {"type": "string", "minLength": 12, "maxLength": 128},
+                },
+                "additionalProperties": False,
+            },
+            "Tyre": {
+                "type": "object",
+                "required": [
+                    "id", "sku", "brand", "model", "size", "season",
+                    "quantity", "minimum_stock", "created_at", "updated_at",
+                ],
+                "properties": {
+                    "id": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807},
+                    "sku": {"type": "string", "minLength": 1, "maxLength": 64},
+                    "brand": {"type": "string", "minLength": 1, "maxLength": 100},
+                    "model": {"type": "string", "minLength": 1, "maxLength": 100},
+                    "size": {"type": "string", "minLength": 1, "maxLength": 32},
+                    "season": {"type": "string", "enum": ["summer", "winter", "all_season"]},
+                    "quantity": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807},
+                    "minimum_stock": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807},
+                    "created_at": {"type": "string", "format": "date-time"},
+                    "updated_at": {"type": "string", "format": "date-time"},
+                },
+            },
+            "CreateTyreRequest": {
+                "type": "object",
+                "required": ["sku", "brand", "model", "size", "season"],
+                "properties": {
+                    "sku": {"type": "string", "minLength": 1, "maxLength": 64},
+                    "brand": {"type": "string", "minLength": 1, "maxLength": 100},
+                    "model": {"type": "string", "minLength": 1, "maxLength": 100},
+                    "size": {"type": "string", "minLength": 1, "maxLength": 32},
+                    "season": {"type": "string", "enum": ["summer", "winter", "all_season"]},
+                    "quantity": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807, "default": 0},
+                    "minimum_stock": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807, "default": 0},
+                },
+            },
+            "UpdateTyreRequest": {
+                "type": "object",
+                "properties": {
+                    "sku": {"type": "string", "minLength": 1, "maxLength": 64},
+                    "brand": {"type": "string", "minLength": 1, "maxLength": 100},
+                    "model": {"type": "string", "minLength": 1, "maxLength": 100},
+                    "size": {"type": "string", "minLength": 1, "maxLength": 32},
+                    "season": {"type": "string", "enum": ["summer", "winter", "all_season"]},
+                    "minimum_stock": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807},
+                },
+                "additionalProperties": False,
+            },
+            "StockAdjustmentRequest": {
+                "type": "object",
+                "required": ["delta"],
+                "properties": {
+                    "delta": {
+                        "type": "integer",
+                        "minimum": -9223372036854775807,
+                        "maximum": 9223372036854775807,
+                        "not": {"const": 0},
+                    }
+                },
+                "additionalProperties": False,
+            },
+        },
+    },
+    "paths": {
+        "/auth/login": {
+            "post": {
+                "tags": ["Authentication"],
+                "summary": "Authenticate a user",
+                "requestBody": {
+                    "required": True,
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LoginRequest"}}},
+                },
+                "responses": {
+                    "200": {"description": "JWT issued", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LoginResponse"}}}},
+                    "400": {"description": "Invalid payload", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "401": {"description": "Invalid credentials", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "429": {"description": "Login rate limit exceeded"},
+                },
+            }
+        },
+        "/users": {
+            "get": {
+                "tags": ["Users"],
+                "summary": "List users",
+                "security": [{"BearerAuth": []}],
+                "responses": {
+                    "200": {"description": "Users", "content": {"application/json": {"schema": {"type": "object", "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/User"}}}}}}},
+                    "401": {"description": "Unauthorized", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "403": {"description": "Forbidden", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+            "post": {
+                "tags": ["Users"],
+                "summary": "Create a user",
+                "security": [{"BearerAuth": []}],
+                "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateUserRequest"}}}},
+                "responses": {
+                    "201": {"description": "User created", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}},
+                    "400": {"description": "Invalid payload", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "409": {"description": "Duplicate login", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+        },
+        "/users/{user_id}": {
+            "parameters": [{"name": "user_id", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}}],
+            "patch": {
+                "tags": ["Users"],
+                "summary": "Update a user",
+                "security": [{"BearerAuth": []}],
+                "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateUserRequest"}}}},
+                "responses": {
+                    "200": {"description": "User updated", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/User"}}}},
+                    "400": {"description": "Invalid payload", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "404": {"description": "User not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+        },
+        "/tyres": {
+            "get": {
+                "tags": ["Tyres"],
+                "summary": "List tyres",
+                "security": [{"BearerAuth": []}],
+                "parameters": [
+                    {"name": "limit", "in": "query", "required": False, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}},
+                    {"name": "offset", "in": "query", "required": False, "schema": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807, "default": 0}},
+                ],
+                "responses": {
+                    "200": {"description": "Tyres", "content": {"application/json": {"schema": {"type": "object", "properties": {"items": {"type": "array", "items": {"$ref": "#/components/schemas/Tyre"}}, "limit": {"type": "integer"}, "offset": {"type": "integer"}}}}}},
+                    "400": {"description": "Invalid pagination", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+            "post": {
+                "tags": ["Tyres"],
+                "summary": "Create a tyre",
+                "security": [{"BearerAuth": []}],
+                "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateTyreRequest"}}}},
+                "responses": {
+                    "201": {"description": "Tyre created", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Tyre"}}}},
+                    "400": {"description": "Invalid payload", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "409": {"description": "Duplicate SKU", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+        },
+        "/tyres/{tyre_id}": {
+            "parameters": [{"name": "tyre_id", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}}],
+            "get": {
+                "tags": ["Tyres"],
+                "security": [{"BearerAuth": []}],
+                "summary": "Get a tyre",
+                "responses": {
+                    "200": {"description": "Tyre", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Tyre"}}}},
+                    "404": {"description": "Tyre not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+            "patch": {
+                "tags": ["Tyres"],
+                "security": [{"BearerAuth": []}],
+                "summary": "Update a tyre",
+                "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateTyreRequest"}}}},
+                "responses": {
+                    "200": {"description": "Tyre updated", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Tyre"}}}},
+                    "400": {"description": "Invalid payload", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "404": {"description": "Tyre not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+            "delete": {
+                "tags": ["Tyres"],
+                "security": [{"BearerAuth": []}],
+                "summary": "Delete a tyre",
+                "responses": {
+                    "204": {"description": "Tyre deleted"},
+                    "404": {"description": "Tyre not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+        },
+        "/tyres/{tyre_id}/adjust": {
+            "parameters": [{"name": "tyre_id", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}}],
+            "post": {
+                "tags": ["Tyres"],
+                "security": [{"BearerAuth": []}],
+                "summary": "Adjust tyre stock",
+                "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StockAdjustmentRequest"}}}},
+                "responses": {
+                    "200": {"description": "Stock adjusted", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Tyre"}}}},
+                    "400": {"description": "Invalid payload", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "404": {"description": "Tyre not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "409": {"description": "Stock invariant violated", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+        },
+    },
+}
+
+
+@schema_bp.get("/openapi.json")
+def openapi_json():
+    return jsonify(OPENAPI_SCHEMA)
+
+
+@schema_bp.get("/api/v1/openapi.json")
+def versioned_openapi_json():
+    return jsonify(OPENAPI_SCHEMA)

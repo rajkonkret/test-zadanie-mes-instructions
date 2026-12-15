@@ -7,6 +7,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import auth_bp
+from app.api.schema import schema_bp
 from app.api.tyres import tyres_bp
 from app.auth import validate_auth_config
 from app.database import close_database, get_session, init_database
@@ -95,6 +96,7 @@ def create_app(test_config: dict[str, object] | None = None) -> Flask:
                     session.add(admin)
                     session.commit()
     app.register_blueprint(auth_bp, url_prefix="/api/v1")
+    app.register_blueprint(schema_bp)
     app.register_blueprint(tyres_bp, url_prefix="/api/v1")
     app.teardown_appcontext(close_database)
     return app

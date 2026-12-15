@@ -24,6 +24,13 @@ gunicorn --bind 127.0.0.1:8000 'app:create_app()'
 
 ## API
 
+The machine-readable OpenAPI 3.1 contract is available at:
+
+- `/openapi.json`
+- `/api/v1/openapi.json`
+
+API compatibility rules are documented in `docs/API_COMPATIBILITY.md`.
+
 Most endpoints require `Authorization: Bearer <access_token>`.
 Authenticate with `POST /api/v1/auth/login`.
 

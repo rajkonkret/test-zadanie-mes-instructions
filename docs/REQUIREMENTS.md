@@ -23,6 +23,8 @@
 19. Login attempts are limited per IP and login name.
 20. API requests are limited per client IP.
 21. Rate-limit responses use HTTP 429 and `Retry-After`.
+22. The API publishes an OpenAPI 3.1 JSON contract.
+23. Contract compatibility follows `docs/API_COMPATIBILITY.md`.
 
 ## Explicit exclusions
 
