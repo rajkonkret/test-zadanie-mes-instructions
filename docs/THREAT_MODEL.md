@@ -37,6 +37,7 @@ Owner: project owner; independent reviewer required.
 | Negative inventory | Medium / High | Database check plus conditional update | Positive/negative tests | SQLite transaction behavior requires concurrency test | Maintainer |
 | Secret exposure | Low / High | Environment-only secret | Secret scan | Environment rotation/process remains operator-owned | Operator |
 | Unbounded listing | Medium / Medium | limit 1-100 | Pagination tests | No global throughput limit | Maintainer |
+| SQLite integer overflow | Medium / High | Signed 64-bit validation and database CHECK constraints | Boundary and stock-overflow tests | Future integer fields require re-use of the shared boundary helper | Maintainer |
 | Database loss | Medium / High | Migrations and backup procedure not implemented | NOT VERIFIED | Blocking operational risk | Operator |
 
 ## ASVS mapping

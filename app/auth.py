@@ -10,6 +10,7 @@ from flask import current_app, g, jsonify, request
 from sqlalchemy import select
 
 from app.database import get_session
+from app.integer_bounds import is_sqlite_id
 from app.models import User
 
 ROLES = {"viewer", "operator", "admin"}
@@ -67,6 +68,8 @@ def authenticate_bearer() -> tuple[User | None, tuple | None]:
     try:
         numeric_id = int(user_id)
     except (TypeError, ValueError):
+        return None, error_response(401, "unauthorized", "Invalid bearer token claims")
+    if not is_sqlite_id(numeric_id):
         return None, error_response(401, "unauthorized", "Invalid bearer token claims")
     user = get_session().get(User, numeric_id)
     if user is None or not user.active or user.role != role:

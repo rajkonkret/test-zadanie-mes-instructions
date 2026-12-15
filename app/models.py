@@ -57,7 +57,12 @@ class Tyre(Base):
     __table_args__ = (
         UniqueConstraint("sku", name="uq_tyre_sku"),
         CheckConstraint("quantity >= 0", name="ck_tyre_quantity_nonnegative"),
+        CheckConstraint("quantity <= 9223372036854775807", name="ck_tyre_quantity_max"),
         CheckConstraint("minimum_stock >= 0", name="ck_tyre_minimum_stock_nonnegative"),
+        CheckConstraint(
+            "minimum_stock <= 9223372036854775807",
+            name="ck_tyre_minimum_stock_max",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

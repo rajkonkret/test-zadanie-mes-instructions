@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.auth import create_access_token, error_response, require_roles
 from app.database import get_session
+from app.integer_bounds import is_sqlite_id
 from app.models import User
 
 auth_bp = Blueprint("auth", __name__)
@@ -68,6 +69,8 @@ def list_users():
 @auth_bp.patch("/users/<int:user_id>")
 @require_roles("admin")
 def update_user(user_id: int):
+    if not is_sqlite_id(user_id):
+        return error_response(404, "not_found", "User not found")
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return error_response(400, "invalid_payload", "JSON object required")

@@ -14,6 +14,7 @@
 10. Roles are `viewer`, `operator` and `admin`; each operation requires an authorized role.
 11. Duplicate SKU values return HTTP 409.
 12. Unknown and invalid resources return explicit JSON errors.
+13. Signed 64-bit database integers are bounded by `9223372036854775807`; values above this limit are rejected.
 
 ## Explicit exclusions
 

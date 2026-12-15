@@ -2,6 +2,8 @@ from datetime import datetime, timedelta, timezone
 
 import jwt
 
+from app.integer_bounds import SQLITE_INT_MAX
+
 
 def test_login_success_and_invalid_credentials(client, auth_headers):
     success = client.post(
@@ -24,6 +26,25 @@ def test_missing_malformed_and_tampered_tokens(client, app):
         "/api/v1/tyres",
         headers={"Authorization": "Bearer malformed"},
     ).status_code == 401
+
+
+def test_oversized_jwt_subject_is_rejected(client, app):
+    token = jwt.encode(
+        {
+            "iss": app.config["JWT_ISSUER"],
+            "aud": app.config["JWT_AUDIENCE"],
+            "sub": str(SQLITE_INT_MAX + 1),
+            "role": "viewer",
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
+        },
+        app.config["JWT_SECRET"],
+        algorithm="HS256",
+    )
+    response = client.get(
+        "/api/v1/tyres",
+        headers={"Authorization": "Bearer " + token},
+    )
+    assert response.status_code == 401
     assert client.get(
         "/api/v1/tyres",
         headers={"Authorization": "Bearer " + jwt.encode(
