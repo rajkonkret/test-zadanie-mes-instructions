@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import os
 
-from flask import Flask
+from flask import Flask, jsonify, request
 from werkzeug.exceptions import RequestEntityTooLarge
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.auth import auth_bp
 from app.api.tyres import tyres_bp
 from app.auth import validate_auth_config
 from app.database import close_database, get_session, init_database
+from app.rate_limit import client_ip, consume, rate_limit_response
 
 
 def create_app(test_config: dict[str, object] | None = None) -> Flask:
@@ -28,6 +30,10 @@ def create_app(test_config: dict[str, object] | None = None) -> Flask:
         JWT_ACCESS_TTL_SECONDS=jwt_access_ttl,
         TESTING=False,
         MAX_CONTENT_LENGTH=64 * 1024,
+        RATE_LIMIT_GENERAL_LIMIT=60,
+        RATE_LIMIT_GENERAL_WINDOW=60,
+        LOGIN_RATE_LIMIT=5,
+        LOGIN_RATE_LIMIT_WINDOW=60,
     )
     if test_config:
         app.config.update(test_config)
@@ -45,6 +51,27 @@ def create_app(test_config: dict[str, object] | None = None) -> Flask:
 
     validate_auth_config(app)
     init_database(app)
+
+    @app.before_request
+    def apply_general_rate_limit():
+        if not request.path.startswith("/api/v1/"):
+            return None
+        try:
+            allowed, retry_after = consume(
+                f"api-ip:{client_ip()}",
+                int(app.config["RATE_LIMIT_GENERAL_LIMIT"]),
+                int(app.config["RATE_LIMIT_GENERAL_WINDOW"]),
+            )
+        except SQLAlchemyError:
+            return jsonify({
+                "error": {
+                    "code": "service_unavailable",
+                    "message": "Rate-limit storage is unavailable",
+                }
+            }), 503
+        if not allowed:
+            return rate_limit_response(retry_after)
+        return None
     bootstrap_login = os.getenv("BOOTSTRAP_ADMIN_LOGIN")
     bootstrap_password = os.getenv("BOOTSTRAP_ADMIN_PASSWORD")
     if bool(bootstrap_login) != bool(bootstrap_password):

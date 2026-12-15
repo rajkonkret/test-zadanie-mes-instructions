@@ -41,6 +41,7 @@ replace an independent human security review or sector-specific L3 assurance.
 - Finding 5: remains open; tyre mutation audit events are required.
 - Finding 6: remains open; final-active-administrator guards are required.
 - Finding 7: remains open; expired and stale-token reuse tests are required.
+- Abuse controls: SQLite-backed fixed-window rate limits added for login and API traffic.
 
 ## Release status
 

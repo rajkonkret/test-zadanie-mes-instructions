@@ -204,7 +204,7 @@ def test_stock_delta_and_positive_overflow(client, auth_headers):
 def test_bearer_required_and_api_key_rejected(tmp_path):
     app = __import__("app").create_app(
         {
-            "TESTING": False,
+            "TESTING": True,
             "DATABASE_URL": f"sqlite+pysqlite:///{tmp_path / 'secured.db'}",
             "JWT_SECRET": "production-test-secret-at-least-32-bytes",
         }
@@ -215,3 +215,20 @@ def test_bearer_required_and_api_key_rejected(tmp_path):
         "/api/v1/tyres",
         headers={"X-API-Key": "test-secret"},
     ).status_code == 401
+
+
+def test_general_api_rate_limit_returns_429(tmp_path):
+    app = __import__("app").create_app({
+        "TESTING": True,
+        "DATABASE_URL": f"sqlite+pysqlite:///{tmp_path / 'api-limit.db'}",
+        "JWT_SECRET": "test-only-secret-with-at-least-32-bytes",
+        "RATE_LIMIT_GENERAL_LIMIT": 2,
+        "RATE_LIMIT_GENERAL_WINDOW": 60,
+    })
+    client = app.test_client()
+
+    assert client.get("/api/v1/tyres").status_code == 401
+    assert client.get("/api/v1/tyres").status_code == 401
+    limited = client.get("/api/v1/tyres")
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"].isdigit()

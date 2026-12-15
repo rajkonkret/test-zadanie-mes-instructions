@@ -20,6 +20,9 @@
 16. Booleans require JSON booleans, not strings or numbers.
 17. Passwords contain 12-128 characters and no control characters.
 18. Request bodies are limited to 64 KB.
+19. Login attempts are limited per IP and login name.
+20. API requests are limited per client IP.
+21. Rate-limit responses use HTTP 429 and `Retry-After`.
 
 ## Explicit exclusions
 

@@ -11,6 +11,17 @@ class Base(DeclarativeBase):
     pass
 
 
+class RateLimitWindow(Base):
+    __tablename__ = "rate_limit_windows"
+    __table_args__ = (
+        CheckConstraint("count >= 0", name="ck_rate_limit_count_nonnegative"),
+    )
+
+    key: Mapped[str] = mapped_column(String(512), primary_key=True)
+    window_start: Mapped[int] = mapped_column(Integer, nullable=False)
+    count: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (

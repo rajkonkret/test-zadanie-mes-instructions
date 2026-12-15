@@ -172,6 +172,25 @@ def test_login_rejects_overlong_or_control_login(client):
         assert response.status_code == 400
 
 
+def test_login_rate_limit_returns_429(tmp_path):
+    app = __import__("app").create_app({
+        "TESTING": True,
+        "DATABASE_URL": f"sqlite+pysqlite:///{tmp_path / 'login-limit.db'}",
+        "JWT_SECRET": "test-only-secret-with-at-least-32-bytes",
+        "LOGIN_RATE_LIMIT": 2,
+        "LOGIN_RATE_LIMIT_WINDOW": 60,
+        "RATE_LIMIT_GENERAL_LIMIT": 100,
+    })
+    client = app.test_client()
+    payload = {"login": "limited@test.local", "password": "wrong-password"}
+
+    assert client.post("/api/v1/auth/login", json=payload).status_code == 401
+    assert client.post("/api/v1/auth/login", json=payload).status_code == 401
+    limited = client.post("/api/v1/auth/login", json=payload)
+    assert limited.status_code == 429
+    assert limited.headers["Retry-After"].isdigit()
+
+
 def test_active_must_be_boolean(client, auth_headers):
     created = client.post(
         "/api/v1/users",

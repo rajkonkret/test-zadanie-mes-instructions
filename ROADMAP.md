@@ -8,6 +8,7 @@ All items are planned or in progress.
 - [x] Implement JWT authentication and role authorization.
 - [x] Prevent Python/SQLite signed 64-bit integer overflow in tyre and auth boundaries.
 - [x] Validate text, enum, boolean, password and request-size boundaries.
+- [x] Implement login and API abuse limits.
 - [ ] Establish real CI and release evidence gates.
 - [x] Implement database migration upgrade/downgrade verification.
 - [ ] Verify concurrent SQLite behavior and database invariants.

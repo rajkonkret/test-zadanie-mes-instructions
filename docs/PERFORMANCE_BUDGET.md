@@ -11,6 +11,8 @@ Test environment: local Python 3.14.2, SQLite, no concurrency load
 | List tyres | 20 RPS, 100 results | 300 ms | 1 s | <=0.1% | 1 |
 | Get tyre | 50 RPS | 300 ms | 1 s | <=0.1% | 1 |
 | Adjust stock | 20 RPS | 300 ms | 1 s | <=0.1% | <=2 |
+| Login | 5 attempts/60 s/IP/login | 300 ms | 1 s | <=0.1% excluding 429 | 1-2 |
+| General API | 60 requests/60 s/IP | 300 ms | 1 s | <=0.1% excluding 429 | 1 |
 
 SLO, RTO and RPO: NOT DEFINED. SQLite backup and recovery: NOT IMPLEMENTED.
 

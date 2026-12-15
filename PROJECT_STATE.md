@@ -19,6 +19,9 @@ Status: IN DEVELOPMENT / tyre API and JWT role authorization implemented, releas
 - Signed 64-bit integer boundary validation for tyre quantities, deltas, IDs and JWT subjects.
 - Strict text, enum, boolean and password-boundary validation across tyre and user endpoints.
 - Request size limited to 64 KB.
+- SQLite-backed login and API rate limits.
+- Login: 5 attempts per 60 seconds per IP and login.
+- API: 60 requests per 60 seconds per IP.
 - Migration `0004_text_checks` adds tyre/user text, enum and login constraints.
 - Migration `0003_sqlite_integer_checks` adds upper bounds for tyre quantities and minimum stock.
 
@@ -32,6 +35,7 @@ Status: IN DEVELOPMENT / tyre API and JWT role authorization implemented, releas
 - `python3 -m pytest`: 14 passed.
 - `python3 -m pytest`: 18 passed after SQLite integer-overflow regression coverage.
 - `python3 -m pytest`: 34 passed after text, enum, boolean and password boundary coverage.
+- `python3 -m pytest`: 36 passed after SQLite login and API rate-limit coverage.
 - Alembic upgrade/downgrade to revisions `0001_create_tyres` and `0002_create_users`: passed.
 - Alembic upgrade/downgrade through `0003_sqlite_integer_checks`: passed; upper-bound constraints verified in SQLite DDL.
 - Alembic upgrade/downgrade through `0004_text_checks`: passed.
