@@ -15,14 +15,16 @@ The repository was a new MES L3 template with no application requirements or imp
 
 ## Decision
 
-Use Flask application factory, explicit JSON Blueprint routes, SQLAlchemy 2.0, Alembic and SQLite. Add a shared API key boundary for production startup. Exclude speculative accounts and RBAC until requirements identify actors.
+Use Flask application factory, explicit JSON Blueprint routes, SQLAlchemy 2.0, Alembic and SQLite.
+This decision originally used a shared API key boundary. It is superseded by ADR 0002,
+which replaces the shared key with JWT identities and role authorization.
 
 ## Impacts
 
 - Security: fail closed outside test mode; parameterized SQL; database constraints.
 - Performance: bounded pagination; no N+1 operations.
 - Reliability: migrations; non-negative stock invariant; explicit transactions.
-- Operations: API token and database URL are environment configuration.
+- Operations: JWT signing secret, database URL and application configuration are environment settings.
 
 ## Tests and monitoring
 
@@ -34,4 +36,4 @@ New database schema only. Rollback via Alembic downgrade 0001 to no table.
 
 ## Residual risks
 
-Shared API token does not provide user identity or role authorization. Independent review and L3 controls are required.
+JWT revocation, MFA and independent L3 review remain outstanding; see ADR 0002.

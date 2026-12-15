@@ -24,7 +24,7 @@ gunicorn --bind 127.0.0.1:8000 'app:create_app()'
 
 ## API
 
-Most endpoints require `Authorization: Bearer <access-token>`.
+Most endpoints require `Authorization: Bearer <access_token>`.
 Authenticate with `POST /api/v1/auth/login`.
 
 Role permissions:

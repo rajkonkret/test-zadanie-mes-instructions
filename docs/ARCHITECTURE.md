@@ -17,6 +17,7 @@ HTTP/JSON -> Flask Blueprint -> SQLAlchemy session -> SQLite
 ## Main risks
 
 - SQLite write concurrency is bounded by its lock behavior.
-- The API-key scheme is a shared deployment secret, not a user identity system.
-- No independent authentication, MFA or object-level authorization exists.
+- JWT signing-key custody and rotation are operator responsibilities.
+- JWT revocation and MFA are not implemented; short-lived tokens limit compromise exposure.
+- Single-tenant role authorization is implemented, but independent assurance is required.
 - No backup or recovery automation exists yet.

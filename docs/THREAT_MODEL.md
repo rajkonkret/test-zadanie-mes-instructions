@@ -31,7 +31,7 @@ Owner: project owner; independent reviewer required.
 | Unauthorized API mutation | Medium / High | JWT fail closed plus server-side role checks | 401/403 and role-matrix tests | Compromise remains bounded by short expiry and secret custody | Project owner |
 | Stolen bearer token | Medium / High | 15-minute default expiry, issuer/audience validation and inactive-user checks | Tampered/malformed/expired-token tests | No refresh or revocation list; token remains valid until expiry | Project owner |
 | Privilege escalation | Medium / High | Server-side role allowlists for every endpoint | Wrong-role and user-management tests | Password reset and MFA remain excluded | Maintainer |
-| Password compromise | Medium / High | 12-character minimum, hashed passwords, login throttling not implemented | Negative login tests | Brute-force rate limiting is not implemented | Operator |
+| Password compromise | Medium / High | 12-128-character policy, hashed passwords and per-IP/login throttling | Negative login and 429 tests | MFA and account lockout policy remain not implemented | Operator |
 | SQL injection | Low / High | SQLAlchemy parameterized queries | Security review/SAST | None known in maintained code | Maintainer |
 | Duplicate or inconsistent SKU | Medium / Medium | Database unique constraint | Duplicate test | Concurrent create behavior verified by DB | Maintainer |
 | Negative inventory | Medium / High | Database check plus conditional update | Positive/negative tests | SQLite transaction behavior requires concurrency test | Maintainer |
