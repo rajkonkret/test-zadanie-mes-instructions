@@ -1,6 +1,6 @@
 # Tyre Warehouse REST API
 
-REST API for a single-tenant tyre warehouse. The first release supports tyre CRUD and stock quantity adjustments.
+REST API for a single-tenant tyre warehouse. The first release supports tyre CRUD and audited stock adjustment resources.
 
 ## Requirements
 
@@ -47,7 +47,7 @@ Authenticate with `POST /api/v1/auth/login`.
 
 Role permissions:
 
-- `viewer`: list and read tyres
+- `viewer`: list and read tyres and stock adjustment history
 - `operator`: create, update and adjust tyre stock
 - `admin`: all operator actions, delete tyres and manage users
 
@@ -60,9 +60,11 @@ Role permissions:
 - `GET /api/v1/tyres/<id>`
 - `PATCH /api/v1/tyres/<id>`
 - `DELETE /api/v1/tyres/<id>`
-- `POST /api/v1/tyres/<id>/adjust`
+- `POST /api/v1/tyres/<id>/stock-adjustments`
+- `GET /api/v1/tyres/<id>/stock-adjustments?limit=50&offset=0`
+- `GET /api/v1/tyres/<id>/stock-adjustments/<adjustment_id>`
 
-Create or adjust payload examples:
+Create tyre payload:
 
 ```json
 {
@@ -76,9 +78,17 @@ Create or adjust payload examples:
 }
 ```
 
+Stock adjustment payload:
+
 ```json
 {"delta": 5}
 ```
+
+Stock adjustment creation returns `201 Created` with a `Location` header and a
+read-only resource containing the actor, delta, before/after quantities and creation time. A
+non-zero initial quantity is also recorded as an opening stock adjustment. History starts after
+migration `0006_stock_adjustments`; existing quantities are not represented as synthetic
+historical events. Tyres with adjustment history cannot be deleted, preserving the audit trail.
 
 ## Test
 

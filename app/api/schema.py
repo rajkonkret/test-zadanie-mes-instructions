@@ -171,6 +171,32 @@ OPENAPI_SCHEMA = {
                 },
                 "additionalProperties": False,
             },
+            "StockAdjustment": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "tyre_id",
+                    "actor_id",
+                    "delta",
+                    "quantity_before",
+                    "quantity_after",
+                    "created_at",
+                ],
+                "properties": {
+                    "id": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807},
+                    "tyre_id": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807},
+                    "actor_id": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807},
+                    "delta": {
+                        "type": "integer",
+                        "minimum": -9223372036854775807,
+                        "maximum": 9223372036854775807,
+                        "not": {"const": 0},
+                    },
+                    "quantity_before": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807},
+                    "quantity_after": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807},
+                    "created_at": {"type": "string", "format": "date-time"},
+                },
+            },
         },
     },
     "paths": {
@@ -282,21 +308,70 @@ OPENAPI_SCHEMA = {
                 "responses": {
                     "204": {"description": "Tyre deleted"},
                     "404": {"description": "Tyre not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "409": {"description": "Tyre has immutable stock adjustment history", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
                 },
             },
         },
-        "/tyres/{tyre_id}/adjust": {
+        "/tyres/{tyre_id}/stock-adjustments": {
             "parameters": [{"name": "tyre_id", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}}],
+            "get": {
+                "tags": ["Tyres"],
+                "security": [{"BearerAuth": []}],
+                "summary": "List stock adjustments for a tyre",
+                "parameters": [
+                    {"name": "limit", "in": "query", "required": False, "schema": {"type": "integer", "minimum": 1, "maximum": 100, "default": 50}},
+                    {"name": "offset", "in": "query", "required": False, "schema": {"type": "integer", "minimum": 0, "maximum": 9223372036854775807, "default": 0}},
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated stock adjustment history",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": ["items", "limit", "offset"],
+                                    "properties": {
+                                        "items": {"type": "array", "items": {"$ref": "#/components/schemas/StockAdjustment"}},
+                                        "limit": {"type": "integer"},
+                                        "offset": {"type": "integer"},
+                                    },
+                                }
+                            }
+                        },
+                    },
+                    "400": {"description": "Invalid pagination", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                    "404": {"description": "Tyre not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
             "post": {
                 "tags": ["Tyres"],
                 "security": [{"BearerAuth": []}],
-                "summary": "Adjust tyre stock",
+                "summary": "Create a stock adjustment",
                 "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StockAdjustmentRequest"}}}},
                 "responses": {
-                    "200": {"description": "Stock adjusted", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Tyre"}}}},
+                    "201": {
+                        "description": "Stock adjustment created and applied atomically",
+                        "headers": {"Location": {"schema": {"type": "string"}, "description": "URI of the created adjustment"}},
+                        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StockAdjustment"}}},
+                    },
                     "400": {"description": "Invalid payload", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
                     "404": {"description": "Tyre not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
                     "409": {"description": "Stock invariant violated", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
+                },
+            },
+        },
+        "/tyres/{tyre_id}/stock-adjustments/{adjustment_id}": {
+            "parameters": [
+                {"name": "tyre_id", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}},
+                {"name": "adjustment_id", "in": "path", "required": True, "schema": {"type": "integer", "minimum": 1, "maximum": 9223372036854775807}},
+            ],
+            "get": {
+                "tags": ["Tyres"],
+                "security": [{"BearerAuth": []}],
+                "summary": "Get a stock adjustment",
+                "responses": {
+                    "200": {"description": "Stock adjustment", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/StockAdjustment"}}}},
+                    "404": {"description": "Stock adjustment not found", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}}},
                 },
             },
         },

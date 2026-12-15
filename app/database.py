@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from flask import Flask, g
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -14,6 +14,8 @@ def init_database(app: Flask) -> None:
     url = str(app.config["DATABASE_URL"])
     connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
     engine = create_engine(url, future=True, connect_args=connect_args)
+    if url.startswith("sqlite"):
+        event.listen(engine, "connect", _enable_sqlite_foreign_keys)
     _engine = engine
     _session_factory = sessionmaker(
         bind=engine,
@@ -24,6 +26,12 @@ def init_database(app: Flask) -> None:
         from app.models import Base
 
         Base.metadata.create_all(engine)
+
+
+def _enable_sqlite_foreign_keys(connection, _record) -> None:
+    cursor = connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 
 def get_session() -> Session:

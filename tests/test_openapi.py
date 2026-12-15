@@ -10,7 +10,9 @@ def test_openapi_schema_endpoint(client):
         assert document["openapi"] == "3.1.0"
         assert document["info"]["version"] == "1.0.0"
         assert "/tyres" in document["paths"]
-        assert "/tyres/{tyre_id}/adjust" in document["paths"]
+        assert "/tyres/{tyre_id}/stock-adjustments" in document["paths"]
+        assert "/tyres/{tyre_id}/stock-adjustments/{adjustment_id}" in document["paths"]
+        assert "/tyres/{tyre_id}/adjust" not in document["paths"]
 
 
 def test_openapi_has_security_and_error_schemas():

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request, url_for
 from sqlalchemy import select, update
 from sqlalchemy.exc import DataError, IntegrityError, StatementError
 
@@ -12,7 +12,7 @@ from app.integer_bounds import (
     is_sqlite_nonnegative_integer,
 )
 from app.input_validation import is_bounded_text
-from app.models import Tyre
+from app.models import StockAdjustment, Tyre
 
 tyres_bp = Blueprint("tyres", __name__)
 
@@ -87,6 +87,17 @@ def create_tyre():
     tyre = Tyre(**data)
     session.add(tyre)
     try:
+        if tyre.quantity > 0:
+            session.flush()
+            session.add(
+                StockAdjustment(
+                    tyre_id=tyre.id,
+                    actor_id=g.current_user.id,
+                    delta=tyre.quantity,
+                    quantity_before=0,
+                    quantity_after=tyre.quantity,
+                )
+            )
         session.commit()
     except IntegrityError:
         session.rollback()
@@ -198,13 +209,21 @@ def delete_tyre(tyre_id: int):
     if tyre is None:
         return error_response(404, "not_found", "Tyre not found")
     session.delete(tyre)
-    session.commit()
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        return error_response(
+            409,
+            "tyre_has_stock_adjustments",
+            "A tyre with stock adjustment history cannot be deleted",
+        )
     return "", 204
 
 
-@tyres_bp.post("/tyres/<int:tyre_id>/adjust")
+@tyres_bp.post("/tyres/<int:tyre_id>/stock-adjustments")
 @require_roles("operator", "admin")
-def adjust_stock(tyre_id: int):
+def create_stock_adjustment(tyre_id: int):
     if not is_sqlite_id(tyre_id):
         return error_response(404, "not_found", "Tyre not found")
     payload = request.get_json(silent=True)
@@ -224,17 +243,6 @@ def adjust_stock(tyre_id: int):
             "delta must be a non-zero signed 64-bit integer",
         )
     session = get_session()
-    tyre = session.get(Tyre, tyre_id)
-    if tyre is None:
-        return error_response(404, "not_found", "Tyre not found")
-    new_quantity = tyre.quantity + delta
-    if new_quantity < 0 or new_quantity > SQLITE_INT_MAX:
-        session.rollback()
-        return error_response(
-            409,
-            "insufficient_stock",
-            "Stock adjustment would overflow the supported quantity range",
-        )
     try:
         result = session.execute(
             update(Tyre)
@@ -245,6 +253,19 @@ def adjust_stock(tyre_id: int):
                 else Tyre.quantity <= SQLITE_INT_MAX - delta
             )
             .values(quantity=Tyre.quantity + delta)
+            .returning(Tyre.quantity)
+        )
+        quantity_after = result.scalar_one_or_none()
+    except IntegrityError:
+        session.rollback()
+        current_app.logger.exception(
+            "stock_adjustment_update_failed tyre_id=%s",
+            tyre_id,
+        )
+        return error_response(
+            409,
+            "stock_adjustment_conflict",
+            "Stock adjustment could not be applied",
         )
     except (DataError, StatementError, OverflowError):
         session.rollback()
@@ -253,17 +274,82 @@ def adjust_stock(tyre_id: int):
             "insufficient_stock",
             "Stock adjustment would overflow the supported quantity range",
         )
-    if result.rowcount != 1:
+    if quantity_after is None:
+        tyre_exists = session.scalar(select(Tyre.id).where(Tyre.id == tyre_id))
         session.rollback()
-        return error_response(409, "insufficient_stock", "Stock adjustment would make quantity negative")
+        if tyre_exists is None:
+            return error_response(404, "not_found", "Tyre not found")
+        return error_response(409, "insufficient_stock", "Stock adjustment would violate quantity bounds")
+    adjustment = StockAdjustment(
+        tyre_id=tyre_id,
+        actor_id=g.current_user.id,
+        delta=delta,
+        quantity_before=quantity_after - delta,
+        quantity_after=quantity_after,
+    )
+    session.add(adjustment)
     try:
         session.commit()
-    except (DataError, StatementError, OverflowError):
+    except (DataError, StatementError, OverflowError, IntegrityError):
         session.rollback()
         return error_response(
             409,
-            "insufficient_stock",
-            "Stock adjustment would overflow the supported quantity range",
+            "stock_adjustment_conflict",
+            "Stock adjustment could not be recorded",
         )
-    tyre = session.get(Tyre, tyre_id)
-    return jsonify(tyre.to_dict())
+    response = jsonify(adjustment.to_dict())
+    response.status_code = 201
+    response.headers["Location"] = url_for(
+        "tyres.get_stock_adjustment",
+        tyre_id=tyre_id,
+        adjustment_id=adjustment.id,
+    )
+    return response
+
+
+@tyres_bp.get("/tyres/<int:tyre_id>/stock-adjustments")
+@require_roles("viewer", "operator", "admin")
+def list_stock_adjustments(tyre_id: int):
+    if not is_sqlite_id(tyre_id):
+        return error_response(404, "not_found", "Tyre not found")
+    session = get_session()
+    if session.get(Tyre, tyre_id) is None:
+        return error_response(404, "not_found", "Tyre not found")
+    limit = request.args.get("limit", default=50, type=int)
+    offset = request.args.get("offset", default=0, type=int)
+    if limit is None or limit < 1 or limit > 100:
+        return error_response(400, "invalid_pagination", "limit must be between 1 and 100")
+    if offset is None or not is_sqlite_nonnegative_integer(offset):
+        return error_response(
+            400,
+            "invalid_pagination",
+            "offset must be a non-negative signed 64-bit integer",
+        )
+    adjustments = session.scalars(
+        select(StockAdjustment)
+        .where(StockAdjustment.tyre_id == tyre_id)
+        .order_by(StockAdjustment.created_at.desc(), StockAdjustment.id.desc())
+        .limit(limit)
+        .offset(offset)
+    ).all()
+    return jsonify({
+        "items": [adjustment.to_dict() for adjustment in adjustments],
+        "limit": limit,
+        "offset": offset,
+    })
+
+
+@tyres_bp.get("/tyres/<int:tyre_id>/stock-adjustments/<int:adjustment_id>")
+@require_roles("viewer", "operator", "admin")
+def get_stock_adjustment(tyre_id: int, adjustment_id: int):
+    if not is_sqlite_id(tyre_id) or not is_sqlite_id(adjustment_id):
+        return error_response(404, "not_found", "Stock adjustment not found")
+    adjustment = get_session().scalar(
+        select(StockAdjustment).where(
+            StockAdjustment.id == adjustment_id,
+            StockAdjustment.tyre_id == tyre_id,
+        )
+    )
+    if adjustment is None:
+        return error_response(404, "not_found", "Stock adjustment not found")
+    return jsonify(adjustment.to_dict())

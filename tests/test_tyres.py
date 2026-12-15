@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from app.integer_bounds import SQLITE_INT_MAX
@@ -20,11 +22,15 @@ def create_tyre(client, payload=None, headers=None):
 
 
 def test_create_get_update_delete_tyre(client, auth_headers):
-    created = create_tyre(client, headers=auth_headers["operator"])
+    created = create_tyre(
+        client,
+        {**VALID_TYRE, "quantity": 0},
+        auth_headers["operator"],
+    )
     assert created.status_code == 201
     tyre = created.get_json()
     assert tyre["sku"] == "TYRE-001"
-    assert tyre["quantity"] == 10
+    assert tyre["quantity"] == 0
 
     fetched = client.get(
         f"/api/v1/tyres/{tyre['id']}",
@@ -112,15 +118,21 @@ def test_stock_adjustment_is_atomic_and_nonnegative(client, auth_headers):
     tyre_id = create_tyre(client, headers=auth_headers["operator"]).get_json()["id"]
 
     received = client.post(
-        f"/api/v1/tyres/{tyre_id}/adjust",
+        f"/api/v1/tyres/{tyre_id}/stock-adjustments",
         json={"delta": 5},
         headers=auth_headers["operator"],
     )
-    assert received.status_code == 200
-    assert received.get_json()["quantity"] == 15
+    assert received.status_code == 201
+    adjustment = received.get_json()
+    assert adjustment["tyre_id"] == tyre_id
+    assert adjustment["delta"] == 5
+    assert adjustment["quantity_before"] == 10
+    assert adjustment["quantity_after"] == 15
+    assert adjustment["actor_id"] > 0
+    assert received.headers["Location"] == f"/api/v1/tyres/{tyre_id}/stock-adjustments/{adjustment['id']}"
 
     issued = client.post(
-        f"/api/v1/tyres/{tyre_id}/adjust",
+        f"/api/v1/tyres/{tyre_id}/stock-adjustments",
         json={"delta": -20},
         headers=auth_headers["operator"],
     )
@@ -132,6 +144,112 @@ def test_stock_adjustment_is_atomic_and_nonnegative(client, auth_headers):
         headers=auth_headers["viewer"],
     )
     assert remaining.get_json()["quantity"] == 15
+
+    listed = client.get(
+        f"/api/v1/tyres/{tyre_id}/stock-adjustments",
+        headers=auth_headers["viewer"],
+    )
+    assert listed.status_code == 200
+    history = listed.get_json()["items"]
+    assert len(history) == 2
+    assert history[0]["quantity_before"] == 10
+    assert history[0]["quantity_after"] == 15
+    assert history[1]["quantity_before"] == 0
+    assert history[1]["quantity_after"] == 10
+    assert listed.get_json()["limit"] == 50
+
+    fetched = client.get(
+        received.headers["Location"],
+        headers=auth_headers["viewer"],
+    )
+    assert fetched.status_code == 200
+    assert fetched.get_json() == adjustment
+
+
+def test_stock_adjustment_history_is_scoped_and_prevents_tyre_deletion(client, auth_headers):
+    tyre_id = create_tyre(client, headers=auth_headers["operator"]).get_json()["id"]
+    other_tyre_id = create_tyre(
+        client,
+        {**VALID_TYRE, "sku": "TYRE-002"},
+        auth_headers["operator"],
+    ).get_json()["id"]
+    adjustment = client.post(
+        f"/api/v1/tyres/{tyre_id}/stock-adjustments",
+        json={"delta": 1},
+        headers=auth_headers["operator"],
+    ).get_json()
+
+    wrong_parent = client.get(
+        f"/api/v1/tyres/{other_tyre_id}/stock-adjustments/{adjustment['id']}",
+        headers=auth_headers["viewer"],
+    )
+    assert wrong_parent.status_code == 404
+
+    deleted = client.delete(
+        f"/api/v1/tyres/{tyre_id}",
+        headers=auth_headers["admin"],
+    )
+    assert deleted.status_code == 409
+    assert deleted.get_json()["error"]["code"] == "tyre_has_stock_adjustments"
+
+    old_route = client.post(
+        f"/api/v1/tyres/{tyre_id}/adjust",
+        json={"delta": 1},
+        headers=auth_headers["operator"],
+    )
+    assert old_route.status_code == 404
+
+
+def test_stock_adjustment_requires_operator_role_and_valid_pagination(client, auth_headers):
+    tyre_id = create_tyre(client, headers=auth_headers["operator"]).get_json()["id"]
+    assert client.post(
+        f"/api/v1/tyres/{tyre_id}/stock-adjustments",
+        json={"delta": 1},
+        headers=auth_headers["viewer"],
+    ).status_code == 403
+    assert client.get(
+        f"/api/v1/tyres/{tyre_id}/stock-adjustments?limit=101",
+        headers=auth_headers["viewer"],
+    ).status_code == 400
+
+
+def test_concurrent_stock_adjustments_preserve_audited_quantity_transitions(app, auth_headers):
+    with app.app_context():
+        tyre_id = create_tyre(
+            app.test_client(),
+            {**VALID_TYRE, "quantity": 0},
+            headers=auth_headers["operator"],
+        ).get_json()["id"]
+
+    def adjust_stock():
+        with app.test_client() as concurrent_client:
+            return concurrent_client.post(
+                f"/api/v1/tyres/{tyre_id}/stock-adjustments",
+                json={"delta": 1},
+                headers=auth_headers["operator"],
+            )
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        responses = list(executor.map(lambda _index: adjust_stock(), range(4)))
+
+    assert [response.status_code for response in responses] == [201] * 4
+    with app.app_context():
+        history = app.test_client().get(
+            f"/api/v1/tyres/{tyre_id}/stock-adjustments?limit=100",
+            headers=auth_headers["viewer"],
+        ).get_json()["items"]
+        tyre = app.test_client().get(
+            f"/api/v1/tyres/{tyre_id}",
+            headers=auth_headers["viewer"],
+        ).get_json()
+
+    assert tyre["quantity"] == 4
+    assert len(history) == 4
+    transitions = sorted(history, key=lambda adjustment: adjustment["id"])
+    assert [
+        (adjustment["quantity_before"], adjustment["quantity_after"])
+        for adjustment in transitions
+    ] == [(0, 1), (1, 2), (2, 3), (3, 4)]
 
 
 def test_pagination_and_not_found(client, auth_headers):
@@ -187,14 +305,14 @@ def test_stock_delta_and_positive_overflow(client, auth_headers):
     tyre_id = created.get_json()["id"]
 
     oversized_delta = client.post(
-        f"/api/v1/tyres/{tyre_id}/adjust",
+        f"/api/v1/tyres/{tyre_id}/stock-adjustments",
         json={"delta": SQLITE_INT_MAX + 1},
         headers=auth_headers["operator"],
     )
     assert oversized_delta.status_code == 400
 
     overflow = client.post(
-        f"/api/v1/tyres/{tyre_id}/adjust",
+        f"/api/v1/tyres/{tyre_id}/stock-adjustments",
         json={"delta": SQLITE_INT_MAX},
         headers=auth_headers["operator"],
     )

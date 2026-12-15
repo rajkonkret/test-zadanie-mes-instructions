@@ -5,7 +5,7 @@
 - pytest application-factory and Flask integration tests
 - Positive and negative CRUD cases
 - Duplicate SKU conflict
-- Stock adjustment and insufficient-stock boundary
+- Atomic stock adjustment, immutable audit history and insufficient-stock boundaries
 - Pagination and malformed payload validation
 - JWT login and bearer-token boundary
 - Viewer/operator/admin role matrix

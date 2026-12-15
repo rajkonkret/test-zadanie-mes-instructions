@@ -8,23 +8,26 @@
 4. Quantity and minimum stock are non-negative integers.
 5. The API supports create, list, read, partial update and delete operations.
 6. List operations are paginated with `limit` 1-100 and non-negative `offset`.
-7. Stock adjustments accept a non-zero integer `delta`.
-8. Adjustments that would produce negative stock are rejected.
-9. Outside test mode, protected requests require a valid short-lived JWT bearer token.
-10. Roles are `viewer`, `operator` and `admin`; each operation requires an authorized role.
-11. Duplicate SKU values return HTTP 409.
-12. Unknown and invalid resources return explicit JSON errors.
-13. Signed 64-bit database integers are bounded by `9223372036854775807`; values above this limit are rejected.
-14. Text fields must match their database lengths and contain no control characters.
-15. Seasons and roles accept only documented enum strings.
-16. Booleans require JSON booleans, not strings or numbers.
-17. Passwords contain 12-128 characters and no control characters.
-18. Request bodies are limited to 64 KB.
-19. Login attempts are limited per IP and login name.
-20. API requests are limited per client IP.
-21. Rate-limit responses use HTTP 429 and `Retry-After`.
-22. The API publishes an OpenAPI 3.1 JSON contract.
-23. Contract compatibility follows `docs/API_COMPATIBILITY.md`.
+7. Stock adjustments are immutable resources created using a non-zero integer `delta`.
+8. A non-zero initial stock and every successful adjustment atomically record actor, delta, before/after values and creation time.
+9. Adjustments that would produce negative stock or exceed the signed 64-bit quantity maximum are rejected.
+10. Adjustment history is listable with bounded pagination and individual adjustments are readable under their tyre.
+11. Tyres with stock adjustment history cannot be deleted.
+12. Outside test mode, protected requests require a valid short-lived JWT bearer token.
+13. Roles are `viewer`, `operator` and `admin`; each operation requires an authorized role.
+14. Duplicate SKU values return HTTP 409.
+15. Unknown and invalid resources return explicit JSON errors.
+16. Signed 64-bit database integers are bounded by `9223372036854775807`; values above this limit are rejected.
+17. Text fields must match their database lengths and contain no control characters.
+18. Seasons and roles accept only documented enum strings.
+19. Booleans require JSON booleans, not strings or numbers.
+20. Passwords contain 12-128 characters and no control characters.
+21. Request bodies are limited to 64 KB.
+22. Login attempts are limited per IP and login name.
+23. API requests are limited per client IP.
+24. Rate-limit responses use HTTP 429 and `Retry-After`.
+25. The API publishes an OpenAPI 3.1 JSON contract.
+26. Contract compatibility follows `docs/API_COMPATIBILITY.md`.
 
 ## Explicit exclusions
 

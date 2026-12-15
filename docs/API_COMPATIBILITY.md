@@ -30,6 +30,14 @@ The following changes require a new major API prefix, such as `/api/v2`:
 
 Breaking changes require migration guidance, a deprecation period and compatibility tests.
 
+## Pre-release exception
+
+Before the first stable release or external client adoption, the project owner may approve a
+breaking change within `/api/v1` when the affected contract is explicitly recorded here and in
+an ADR. On 2026-12-15, `/api/v1/tyres/{tyre_id}/adjust` was removed and replaced by the
+stock-adjustment resource endpoints. This exception is limited to the pre-release API; once
+the API is adopted, the normal new-major-version rule applies.
+
 ## Deprecation
 
 Deprecated fields or endpoints must remain documented for at least one released minor version
