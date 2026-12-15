@@ -55,7 +55,11 @@ def create_app(test_config: dict[str, object] | None = None) -> Flask:
 
     @app.before_request
     def apply_general_rate_limit():
-        if not request.path.startswith("/api/v1/"):
+        if not (
+            request.path.startswith("/api/v1/")
+            or request.path.startswith("/docs/")
+            or request.path in {"/docs", "/openapi.json"}
+        ):
             return None
         try:
             allowed, retry_after = consume(

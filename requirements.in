@@ -3,3 +3,4 @@ SQLAlchemy==2.0.44
 alembic==1.17.2
 gunicorn==23.0.0
 PyJWT==2.15.1
+swagger-ui-py==25.7.1

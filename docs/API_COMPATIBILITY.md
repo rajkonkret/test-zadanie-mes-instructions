@@ -43,6 +43,7 @@ or the project-approved deprecation period, whichever is longer. Before removal:
 
 ## Contract evidence
 
+- The interactive Swagger UI is `/docs/`.
 - The machine-readable contract is `/openapi.json` and `/api/v1/openapi.json`.
 - OpenAPI 3.1 is generated and archived with each release.
 - Contract tests compare actual routes and representative JSON responses with OpenAPI.

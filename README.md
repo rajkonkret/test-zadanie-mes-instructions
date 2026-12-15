@@ -10,22 +10,33 @@ REST API for a single-tenant tyre warehouse. The first release supports tyre CRU
 
 ## Setup
 
+Prepare the environment once:
+
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
-python3 -m pip install --require-hashes -r requirements.txt
-export JWT_SECRET='replace-with-a-random-secret-at-least-32-bytes'
-export BOOTSTRAP_ADMIN_LOGIN='admin@example.com'
-export BOOTSTRAP_ADMIN_PASSWORD='replace-with-a-long-random-password'
-export DATABASE_URL='sqlite+pysqlite:///warehouse.db'
-alembic upgrade head
-gunicorn --bind 127.0.0.1:8000 'app:create_app()'
+.venv/bin/pip install --require-hashes -r requirements.txt
 ```
+
+Start the application:
+
+```bash
+./run.sh
+```
+
+`run.sh` applies pending Alembic migrations and starts Gunicorn on `127.0.0.1:8000`.
+It generates a random JWT signing key on first run and stores it in `.secrets/jwt_secret`
+with restricted permissions; later starts reuse it. On the first run, it prompts for an
+administrator login and password without echoing the password. The administrator password
+must contain at least 12 characters. Environment-provided bootstrap passwords are validated
+before Gunicorn starts.
+Set `HOST`, `PORT` or `DATABASE_URL` to override defaults. The key is git-ignored; back it
+up securely and do not delete or regenerate it unless intentionally rotating the signing key.
 
 ## API
 
 The machine-readable OpenAPI 3.1 contract is available at:
 
+- Swagger UI: `/docs/`
 - `/openapi.json`
 - `/api/v1/openapi.json`
 

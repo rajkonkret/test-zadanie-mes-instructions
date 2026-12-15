@@ -21,6 +21,8 @@ Status: IN DEVELOPMENT / tyre API and JWT role authorization implemented, releas
 - Request size limited to 64 KB.
 - SQLite-backed login and API rate limits.
 - OpenAPI 3.1 contract and API compatibility policy.
+- Self-hosted Swagger UI at `/docs/`, package-pinned and served with versioned cacheable assets and restrictive CSP.
+- Executable `run.sh` applies pending Alembic migrations and starts Gunicorn; first run prompts securely for initial admin credentials.
 - Login: 5 attempts per 60 seconds per IP and login.
 - API: 60 requests per 60 seconds per IP.
 - Migration `0004_text_checks` adds tyre/user text, enum and login constraints.
@@ -38,6 +40,7 @@ Status: IN DEVELOPMENT / tyre API and JWT role authorization implemented, releas
 - `python3 -m pytest`: 34 passed after text, enum, boolean and password boundary coverage.
 - `python3 -m pytest`: 36 passed after SQLite login and API rate-limit coverage.
 - `python3 -m pytest`: 38 passed after OpenAPI contract coverage.
+- `python3 -m pytest`: 40 passed after self-hosted Swagger UI, CSP, asset and cache-header coverage.
 - Alembic upgrade/downgrade to revisions `0001_create_tyres` and `0002_create_users`: passed.
 - Alembic upgrade/downgrade through `0003_sqlite_integer_checks`: passed; upper-bound constraints verified in SQLite DDL.
 - Alembic upgrade/downgrade through `0004_text_checks`: passed.

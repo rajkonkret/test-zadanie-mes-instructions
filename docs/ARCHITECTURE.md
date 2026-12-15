@@ -14,6 +14,7 @@ HTTP/JSON -> Flask Blueprint -> SQLAlchemy session -> SQLite
 - Login creates a short-lived JWT; protected endpoints validate claims and reload the active user.
 - Viewer/operator/admin role checks are server-side allowlists applied to every protected route.
 - OpenAPI 3.1 is exposed at `/openapi.json` and `/api/v1/openapi.json`.
+- Swagger UI is self-hosted at `/docs/` from a pinned, versioned package; the UI has a restrictive CSP and sends no CDN requests.
 
 ## Main risks
 

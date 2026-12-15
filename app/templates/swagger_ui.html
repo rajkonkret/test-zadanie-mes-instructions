@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>Tyre Warehouse API — Swagger UI</title>
+    <link rel="icon" type="image/png" href="{{ url_for('schema.swagger_asset', version=asset_version, filename='favicon-32x32.png') }}">
+    <link rel="stylesheet" href="{{ url_for('schema.swagger_asset', version=asset_version, filename='swagger-ui.css') }}">
+  </head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script src="{{ url_for('schema.swagger_asset', version=asset_version, filename='swagger-ui-bundle.js') }}"></script>
+    <script src="{{ url_for('schema.swagger_asset', version=asset_version, filename='swagger-ui-standalone-preset.js') }}"></script>
+    <script nonce="{{ nonce }}">
+      window.ui = SwaggerUIBundle({
+        url: {{ spec_url|tojson }},
+        dom_id: "#swagger-ui",
+        deepLinking: true,
+        displayRequestDuration: true,
+        persistAuthorization: false,
+        queryConfigEnabled: false,
+        validatorUrl: null,
+        presets: [
+          SwaggerUIBundle.presets.apis,
+          SwaggerUIStandalonePreset
+        ],
+        plugins: [SwaggerUIBundle.plugins.DownloadUrl],
+        layout: "StandaloneLayout"
+      });
+    </script>
+  </body>
+</html>

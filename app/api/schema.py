@@ -1,8 +1,18 @@
 from __future__ import annotations
 
-from flask import Blueprint, jsonify
+from importlib.resources import files
+from secrets import token_urlsafe
+
+from flask import Blueprint, abort, jsonify, make_response, render_template, send_from_directory, url_for
 
 schema_bp = Blueprint("schema", __name__)
+SWAGGER_UI_VERSION = "25.7.1"
+SWAGGER_ASSETS = {
+    "swagger-ui-bundle.js",
+    "swagger-ui-standalone-preset.js",
+    "swagger-ui.css",
+    "favicon-32x32.png",
+}
 
 ERROR_SCHEMA = {
     "type": "object",
@@ -33,6 +43,22 @@ OPENAPI_SCHEMA = {
         {"name": "Tyres"},
     ],
     "components": {
+        "responses": {
+            "RateLimited": {
+                "description": "Too many requests from this client.",
+                "headers": {
+                    "Retry-After": {
+                        "description": "Seconds until the client may retry.",
+                        "schema": {"type": "integer", "minimum": 1},
+                    }
+                },
+                "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}},
+            },
+            "ServiceUnavailable": {
+                "description": "Rate-limit storage is unavailable.",
+                "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}},
+            },
+        },
         "securitySchemes": {
             "BearerAuth": {
                 "type": "http",
@@ -277,6 +303,34 @@ OPENAPI_SCHEMA = {
     },
 }
 
+for path_item in OPENAPI_SCHEMA["paths"].values():
+    for operation in path_item.values():
+        if not isinstance(operation, dict) or "responses" not in operation:
+            continue
+        operation["responses"].setdefault(
+            "429",
+            {"$ref": "#/components/responses/RateLimited"},
+        )
+        operation["responses"].setdefault(
+            "503",
+            {"$ref": "#/components/responses/ServiceUnavailable"},
+        )
+        if "security" in operation:
+            operation["responses"].setdefault(
+                "401",
+                {
+                    "description": "Missing or invalid bearer token.",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}},
+                },
+            )
+            operation["responses"].setdefault(
+                "403",
+                {
+                    "description": "The authenticated user's role is not permitted.",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Error"}}},
+                },
+            )
+
 
 @schema_bp.get("/openapi.json")
 def openapi_json():
@@ -286,3 +340,52 @@ def openapi_json():
 @schema_bp.get("/api/v1/openapi.json")
 def versioned_openapi_json():
     return jsonify(OPENAPI_SCHEMA)
+
+
+@schema_bp.get("/docs")
+@schema_bp.get("/docs/")
+def swagger_ui():
+    nonce = token_urlsafe(24)
+    response = make_response(
+        render_template(
+            "swagger_ui.html",
+            nonce=nonce,
+            spec_url=url_for("schema.openapi_json"),
+            asset_version=SWAGGER_UI_VERSION,
+        )
+    )
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; "
+        f"script-src 'self' 'nonce-{nonce}'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data:; "
+        "font-src 'self' data:; "
+        "connect-src 'self'; "
+        "object-src 'none'; "
+        "base-uri 'none'; "
+        "form-action 'self'; "
+        "frame-ancestors 'none'"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@schema_bp.get("/docs/assets/<version>/<path:filename>")
+def swagger_asset(version: str, filename: str):
+    if version != SWAGGER_UI_VERSION:
+        abort(404)
+    if filename not in SWAGGER_ASSETS:
+        abort(404)
+    static_dir = files("swagger_ui").joinpath("static")
+    response = send_from_directory(
+        str(static_dir),
+        filename,
+        max_age=31536000,
+        conditional=True,
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response

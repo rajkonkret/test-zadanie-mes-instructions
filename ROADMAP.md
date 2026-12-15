@@ -10,6 +10,7 @@ All items are planned or in progress.
 - [x] Validate text, enum, boolean, password and request-size boundaries.
 - [x] Implement login and API abuse limits.
 - [x] Publish OpenAPI 3.1 contract and compatibility policy.
+- [x] Add production-oriented, self-hosted Swagger UI.
 - [ ] Establish real CI and release evidence gates.
 - [x] Implement database migration upgrade/downgrade verification.
 - [ ] Verify concurrent SQLite behavior and database invariants.
